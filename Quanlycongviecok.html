@@ -1,0 +1,394 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Quản Lý Lịch Trình Cá Nhân</title>
+    <style>
+        /* =========================================
+           THIẾT LẬP BIẾN MÀU SẮC & GIAO DIỆN (UI)
+           ========================================= */
+        :root {
+            --bg-color: #f3f4f6;
+            --card-bg: #ffffff;
+            --text-main: #1f2937;
+            --text-muted: #6b7280;
+            --primary-btn: #3b82f6;
+            --primary-btn-hover: #2563eb;
+            --success: #10b981; /* Màu xanh: An toàn */
+            --warning: #f59e0b; /* Màu cam: Sắp đến hạn */
+            --danger: #ef4444;  /* Màu đỏ: Quá hạn */
+            --shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+            --border-radius: 12px;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            line-height: 1.5;
+            padding: 20px 15px;
+            display: flex;
+            justify-content: center;
+        }
+
+        /* Bố cục Mobile-first: Cột dọc, tối đa 500px trên Desktop */
+        .app-container {
+            width: 100%;
+            max-width: 500px;
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 24px;
+        }
+
+        .header h1 {
+            font-size: 24px;
+            font-weight: 700;
+            color: var(--text-main);
+        }
+
+        /* =========================================
+           FORM THÊM MỚI (INPUT SECTION)
+           ========================================= */
+        .add-form {
+            background: var(--card-bg);
+            padding: 20px;
+            border-radius: var(--border-radius);
+            box-shadow: var(--shadow);
+            margin-bottom: 24px;
+        }
+
+        .form-group {
+            margin-bottom: 15px;
+        }
+
+        .form-group label {
+            display: block;
+            font-size: 14px;
+            font-weight: 600;
+            margin-bottom: 6px;
+        }
+
+        .form-control {
+            width: 100%;
+            padding: 10px 12px;
+            border: 1px solid #d1d5db;
+            border-radius: 8px;
+            font-size: 16px; /* 16px giúp iOS không tự zoom khi nhập liệu */
+            outline: none;
+            transition: border-color 0.2s;
+        }
+
+        .form-control:focus {
+            border-color: var(--primary-btn);
+        }
+
+        .btn-add {
+            width: 100%;
+            background-color: var(--primary-btn);
+            color: white;
+            border: none;
+            padding: 12px;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background-color 0.2s;
+        }
+
+        .btn-add:hover {
+            background-color: var(--primary-btn-hover);
+        }
+
+        /* =========================================
+           DANH SÁCH CÔNG VIỆC (TASK LIST)
+           ========================================= */
+        .task-list {
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+        }
+
+        .task-card {
+            background: var(--card-bg);
+            border-radius: var(--border-radius);
+            padding: 16px;
+            box-shadow: var(--shadow);
+            border-left: 6px solid var(--success); /* Mặc định màu xanh */
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            transition: transform 0.2s ease;
+        }
+
+        .task-card:hover {
+            transform: translateY(-2px);
+        }
+
+        .task-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+        }
+
+        .task-title {
+            font-size: 18px;
+            font-weight: 700;
+        }
+
+        .task-badge {
+            padding: 4px 10px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 700;
+            color: white;
+            text-align: center;
+        }
+
+        .task-details {
+            font-size: 14px;
+            color: var(--text-muted);
+        }
+
+        .task-details strong {
+            color: var(--text-main);
+        }
+
+        /* Nút Tương Tác Nhanh */
+        .task-actions {
+            display: flex;
+            gap: 10px;
+            margin-top: 5px;
+        }
+
+        .btn-action {
+            flex: 1;
+            padding: 8px;
+            border: none;
+            border-radius: 6px;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: opacity 0.2s;
+        }
+
+        .btn-action:hover {
+            opacity: 0.8;
+        }
+
+        .btn-done {
+            background-color: #f3f4f6;
+            color: var(--text-main);
+            border: 1px solid #d1d5db;
+        }
+
+        .btn-delete {
+            background-color: transparent;
+            color: var(--danger);
+            flex: 0 0 auto;
+        }
+    </style>
+</head>
+<body>
+
+<div class="app-container">
+    <div class="header">
+        <h1>Quản Lý Chu Kỳ</h1>
+    </div>
+
+    <!-- Form Thêm Mới -->
+    <div class="add-form">
+        <div class="form-group">
+            <label for="taskName">Tên công việc</label>
+            <input type="text" id="taskName" class="form-control" placeholder="VD: Cắt tóc, Thay dầu xe...">
+        </div>
+        <div class="form-group">
+            <label for="lastDate">Ngày thực hiện gần nhất</label>
+            <input type="date" id="lastDate" class="form-control">
+        </div>
+        <div class="form-group">
+            <label for="cycleDays">Chu kỳ lặp lại (Số ngày)</label>
+            <input type="number" id="cycleDays" class="form-control" placeholder="VD: 30">
+        </div>
+        <button class="btn-add" onclick="addTask()">+ Thêm công việc mới</button>
+    </div>
+
+    <!-- Danh Sách Công Việc -->
+    <div class="task-list" id="taskList">
+        <!-- Các thẻ (cards) sẽ được render bằng JavaScript tại đây -->
+    </div>
+</div>
+
+<script>
+    /* =========================================
+       LOGIC XỬ LÝ (JAVASCRIPT)
+       ========================================= */
+
+    // Khởi tạo mảng lưu trữ từ LocalStorage, nếu chưa có thì dùng mảng rỗng []
+    let tasks = JSON.parse(localStorage.getItem('myCycleTasks')) || [];
+
+    // Hàm lưu dữ liệu vào LocalStorage
+    function saveTasks() {
+        localStorage.setItem('myCycleTasks', JSON.stringify(tasks));
+    }
+
+    // Hàm thêm công việc mới
+    function addTask() {
+        const nameInput = document.getElementById('taskName');
+        const dateInput = document.getElementById('lastDate');
+        const cycleInput = document.getElementById('cycleDays');
+
+        const name = nameInput.value.trim();
+        const lastDate = dateInput.value;
+        const cycle = parseInt(cycleInput.value);
+
+        // Kiểm tra dữ liệu đầu vào (Validation)
+        if (!name || !lastDate || isNaN(cycle) || cycle <= 0) {
+            alert('Vui lòng nhập đầy đủ và chính xác thông tin công việc!');
+            return;
+        }
+
+        // Tạo object công việc mới
+        const newTask = {
+            id: Date.now().toString(), // Tạo ID duy nhất bằng timestamp
+            name: name,
+            lastDate: lastDate,
+            cycle: cycle
+        };
+
+        tasks.push(newTask);
+        saveTasks(); // Lưu ngay sau khi thêm
+        renderTasks(); // Cập nhật lại giao diện
+
+        // Xóa form sau khi thêm thành công
+        nameInput.value = '';
+        dateInput.value = '';
+        cycleInput.value = '';
+    }
+
+    // Hàm cập nhật trạng thái "Vừa làm xong" (Reset ngày về hôm nay)
+    function markAsDone(taskId) {
+        const taskIndex = tasks.findIndex(t => t.id === taskId);
+        if (taskIndex !== -1) {
+            // Lấy ngày hôm nay định dạng YYYY-MM-DD
+            const today = new Date();
+            const year = today.getFullYear();
+            const month = String(today.getMonth() + 1).padStart(2, '0');
+            const day = String(today.getDate()).padStart(2, '0');
+            
+            tasks[taskIndex].lastDate = `${year}-${month}-${day}`;
+            
+            saveTasks();
+            renderTasks();
+        }
+    }
+
+    // Hàm xóa công việc có xác nhận
+    function deleteTask(taskId) {
+        if (confirm('Chủ Nhân có chắc chắn muốn xóa công việc này không?')) {
+            tasks = tasks.filter(t => t.id !== taskId);
+            saveTasks();
+            renderTasks();
+        }
+    }
+
+    // Hàm tính toán số ngày còn lại và ngày đáo hạn
+    function calculateStatus(lastDateStr, cycle) {
+        const lastDate = new Date(lastDateStr);
+        const nextDate = new Date(lastDate);
+        nextDate.setDate(lastDate.getDate() + cycle); // Cộng số ngày chu kỳ vào ngày gần nhất
+
+        const today = new Date();
+        // Đưa cả 2 biến về thời điểm 00:00:00 để so sánh số ngày chuẩn xác
+        today.setHours(0, 0, 0, 0);
+        nextDate.setHours(0, 0, 0, 0);
+
+        const diffTime = nextDate - today;
+        const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+
+        return { nextDate, diffDays };
+    }
+
+    // Hàm hiển thị danh sách công việc ra giao diện
+    function renderTasks() {
+        const taskListEl = document.getElementById('taskList');
+        taskListEl.innerHTML = ''; // Xóa sạch HTML cũ
+
+        if (tasks.length === 0) {
+            taskListEl.innerHTML = '<p style="text-align:center; color: var(--text-muted); margin-top: 20px;">Chưa có lịch trình nào. Hãy thêm công việc ở trên!</p>';
+            return;
+        }
+
+        // Tính toán status cho từng task trước khi sắp xếp
+        const tasksWithStatus = tasks.map(task => {
+            const { nextDate, diffDays } = calculateStatus(task.lastDate, task.cycle);
+            return { ...task, nextDate, diffDays };
+        });
+
+        // Tự động sắp xếp: Việc quá hạn (số âm) hoặc sắp đến hạn (số nhỏ) lên đầu
+        tasksWithStatus.sort((a, b) => a.diffDays - b.diffDays);
+
+        // Duyệt qua từng công việc để tạo HTML
+        tasksWithStatus.forEach(task => {
+            let borderColor = 'var(--success)';
+            let badgeColor = 'var(--success)';
+            let badgeText = `Còn ${task.diffDays} ngày`;
+
+            // Logic cảnh báo màu sắc
+            if (task.diffDays < 0) {
+                borderColor = 'var(--danger)';
+                badgeColor = 'var(--danger)';
+                badgeText = `Quá hạn ${Math.abs(task.diffDays)} ngày!`;
+            } else if (task.diffDays <= 3) {
+                borderColor = 'var(--warning)';
+                badgeColor = 'var(--warning)';
+                if (task.diffDays === 0) {
+                    badgeText = 'Đến hạn HÔM NAY!';
+                } else {
+                    badgeText = `Sắp đến hạn (${task.diffDays} ngày)`;
+                }
+            }
+
+            // Định dạng ngày hiển thị (DD/MM/YYYY)
+            const lastDateObj = new Date(task.lastDate);
+            const lastDateDisplay = lastDateObj.toLocaleDateString('vi-VN');
+            const nextDateDisplay = task.nextDate.toLocaleDateString('vi-VN');
+
+            // Tạo phần tử thẻ công việc
+            const card = document.createElement('div');
+            card.className = 'task-card';
+            card.style.borderLeftColor = borderColor;
+
+            card.innerHTML = `
+                <div class="task-header">
+                    <div class="task-title">${task.name}</div>
+                    <div class="task-badge" style="background-color: ${badgeColor}">${badgeText}</div>
+                </div>
+                <div class="task-details">
+                    <p>Lần cuối: ${lastDateDisplay} (Chu kỳ: ${task.cycle} ngày)</p>
+                    <p>Đáo hạn: <strong>${nextDateDisplay}</strong></p>
+                </div>
+                <div class="task-actions">
+                    <button class="btn-action btn-done" onclick="markAsDone('${task.id}')">✓ Vừa làm xong</button>
+                    <button class="btn-action btn-delete" onclick="deleteTask('${task.id}')">Xóa</button>
+                </div>
+            `;
+
+            taskListEl.appendChild(card);
+        });
+    }
+
+    // Lần đầu tải trang, tự động load và render dữ liệu từ LocalStorage
+    renderTasks();
+</script>
+
+</body>
+</html>
